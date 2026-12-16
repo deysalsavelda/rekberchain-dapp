@@ -1,0 +1,21 @@
+digraph S {
+  graph [rankdir=TB, fontname="Carlito", nodesep=0.9, ranksep=0.55, bgcolor="white", pad=0.25];
+  node [fontname="Carlito Bold", fontsize=13, shape=box, style="rounded,filled", penwidth=1.4, margin="0.20,0.10", width=1.5];
+  edge [fontname="Carlito", fontsize=11, color="#5b6676", arrowsize=0.7, penwidth=1.2];
+  init [shape=point, width=0.18, color="#0f1b2d"];
+  Funded [label="Funded (0)\nDana terkunci", fillcolor="#e3ecfd", color="#1d4ed8"];
+  Shipped [label="Shipped (1)\nDikirim", fillcolor="#fdf1d8", color="#a15c07"];
+  Disputed [label="Disputed (3)\nSengketa", fillcolor="#fde7e5", color="#b42318"];
+  Completed [label="Completed (2)\nSelesai", fillcolor="#def7e6", color="#157f3c"];
+  Refunded [label="Refunded (4)\nDikembalikan", fillcolor="#eef1f4", color="#475467"];
+  Cancelled [label="Cancelled (5)\nDibatalkan", fillcolor="#eef1f4", color="#475467"];
+  init -> Funded [label="createDeal()\n[pembeli + ETH]"];
+  Funded -> Shipped [label="markShipped(CID)\n[penjual, ≤ batas kirim]"];
+  Funded -> Cancelled [label="cancelDeal()\n[penjual kapan saja /\npembeli > batas kirim]"];
+  Shipped -> Completed [label="confirmReceived() [pembeli]\nclaimPayment() [penjual,\n> masa pemeriksaan]"];
+  Shipped -> Disputed [label="raiseDispute(CID)\n[pembeli, ≤ masa pemeriksaan]"];
+  Disputed -> Completed [label="resolveDispute(true)\n[arbiter]"];
+  Disputed -> Refunded [label="resolveDispute(false)\n[arbiter]"];
+  {rank=same; Shipped; Cancelled}
+  {rank=same; Completed; Refunded}
+}

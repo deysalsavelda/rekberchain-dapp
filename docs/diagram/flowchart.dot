@@ -1,0 +1,49 @@
+digraph F {
+  graph [rankdir=TB, fontname="Carlito", nodesep=0.35, ranksep=0.32, bgcolor="white", pad=0.2, splines=ortho];
+  node [fontname="Carlito", fontsize=12, shape=box, style="rounded,filled", fillcolor="#ffffff", color="#6b7785", penwidth=1.2, margin="0.14,0.07", width=3.1];
+  edge [fontname="Carlito", fontsize=11, color="#5b6676", arrowsize=0.65, penwidth=1.1];
+
+  start [label="Mulai", shape=ellipse, fillcolor="#0f766e", fontcolor="white", color="#0f766e", width=1.2];
+  a1 [label="Pembeli menghubungkan MetaMask\n(jaringan Sepolia)"];
+  a2 [label="Isi formulir: alamat penjual, nama barang,\ndeskripsi, nominal ETH, batas kirim, foto", style="filled", fillcolor="#f8fafb", width=3.4];
+  a3 [label="Unggah foto + metadata JSON ke IPFS\n(Pinata) → memperoleh CID", fillcolor="#f4efff", color="#7c3aed"];
+  a4 [label="MetaMask: tanda tangani createDeal()\n+ setor ETH + gas fee", fillcolor="#fdf1d8", color="#a15c07"];
+  d1 [label="Validasi kontrak\nlolos?", shape=diamond, style="filled", fillcolor="#eef1f4", width=2.2, height=0.9];
+  e1 [label="Revert (custom error)\npesan galat ditampilkan", fillcolor="#fde7e5", color="#b42318", width=2.4];
+  a5 [label="Dana terkunci · status Funded\nevent DealCreated", fillcolor="#e3ecfd", color="#1d4ed8"];
+  d2 [label="Penjual kirim sebelum\nbatas waktu?", shape=diamond, style="filled", fillcolor="#eef1f4", width=2.4, height=1.0];
+  c1 [label="cancelDeal(): dana kembali\nke saldo pembeli · Cancelled", fillcolor="#fde7e5", color="#b42318", width=2.6];
+  a6 [label="Penjual unggah bukti kirim ke IPFS\n→ markShipped(CID) · status Shipped", fillcolor="#e3ecfd", color="#1d4ed8"];
+  d3 [label="Barang sesuai?", shape=diamond, style="filled", fillcolor="#eef1f4", width=2.2, height=0.9];
+  a7 [label="Pembeli confirmReceived()\natau penjual claimPayment()\nsetelah masa pemeriksaan", fillcolor="#e3ecfd", color="#1d4ed8"];
+  a8 [label="Pembeli raiseDispute(CID bukti)\nstatus Disputed", fillcolor="#fde7e5", color="#b42318", width=2.6];
+  a9 [label="Arbiter memeriksa bukti IPFS\n→ resolveDispute()", fillcolor="#fdf1d8", color="#a15c07", width=2.6];
+  d4 [label="Putusan\narbiter", shape=diamond, style="filled", fillcolor="#eef1f4", width=1.8, height=0.9];
+  r1 [label="Refunded: dana penuh\nke saldo pembeli", fillcolor="#fde7e5", color="#b42318", width=2.4];
+  a10 [label="Completed: dana − fee ke saldo penjual\nfee ke accruedFees", fillcolor="#def7e6", color="#157f3c"];
+  a11 [label="Pihak yang berhak memanggil withdraw()\n(Checks-Effects-Interactions + nonReentrant)", fillcolor="#def7e6", color="#157f3c", width=3.6];
+  stop [label="Selesai", shape=ellipse, fillcolor="#0f766e", fontcolor="white", color="#0f766e", width=1.2];
+
+  start -> a1 -> a2 -> a3 -> a4 -> d1;
+  d1 -> e1 [xlabel=" tidak "];
+  d1 -> a5 [xlabel=" ya "];
+  a5 -> d2;
+  d2 -> c1 [xlabel=" tidak "];
+  d2 -> a6 [xlabel=" ya "];
+  a6 -> d3;
+  d3 -> a7 [xlabel=" ya "];
+  d3 -> a8 [xlabel=" tidak "];
+  a8 -> a9 -> d4;
+  d4 -> r1 [xlabel=" pembeli "];
+  d4 -> a10 [xlabel=" penjual "];
+  a7 -> a10;
+  a10 -> a11;
+  r1 -> a11;
+  c1 -> a11;
+  a11 -> stop;
+  e1 -> stop [style=dashed];
+
+  {rank=same; d1; e1}
+  {rank=same; d2; c1}
+  {rank=same; a7; a8}
+}

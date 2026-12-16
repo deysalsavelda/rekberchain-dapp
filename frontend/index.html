@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RekberChain — Rekening Bersama Terdesentralisasi</title>
+  <meta name="description" content="DApp rekening bersama (escrow) di Ethereum Sepolia: dana dikunci smart contract, bukti transaksi disimpan di IPFS." />
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#" aria-label="RekberChain beranda">
+        <img src="img/favicon.svg" alt="" width="34" height="34" />
+        <span>
+          <strong>RekberChain</strong>
+          <small>Rekening Bersama Terdesentralisasi</small>
+        </span>
+      </a>
+      <div class="topbar-actions">
+        <span id="networkPill" class="pill pill-muted" title="Jaringan blockchain"><i class="dot"></i><span>Memuat…</span></span>
+        <button id="connectBtn" class="btn btn-primary" type="button">Hubungkan MetaMask</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="banner" class="banner hidden" role="status"></div>
+
+  <main class="container">
+    <!-- Ringkasan (transaksi READ) -->
+    <section class="stats" aria-label="Ringkasan kontrak">
+      <article class="stat"><span class="stat-label">Total transaksi</span><strong id="statDeals">–</strong></article>
+      <article class="stat"><span class="stat-label">Dana terkunci di kontrak</span><strong id="statEscrow">–</strong></article>
+      <article class="stat"><span class="stat-label">Biaya layanan</span><strong id="statFee">–</strong></article>
+      <article class="stat"><span class="stat-label">Masa pemeriksaan pembeli</span><strong id="statReview">–</strong></article>
+      <article class="stat stat-wallet" id="walletCard">
+        <span class="stat-label">Saldo Anda siap ditarik</span>
+        <div class="stat-row">
+          <strong id="statPending">–</strong>
+          <button id="withdrawBtn" class="btn btn-small btn-primary" type="button" disabled>Tarik</button>
+        </div>
+      </article>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="Menu utama">
+      <button class="tab active" data-tab="create" role="tab" aria-selected="true">Buat Rekber</button>
+      <button class="tab" data-tab="mine" role="tab" aria-selected="false">Transaksi Saya <span id="mineCount" class="count hidden"></span></button>
+      <button class="tab" data-tab="lookup" role="tab" aria-selected="false">Cek Transaksi</button>
+      <button class="tab hidden" data-tab="arbiter" role="tab" aria-selected="false" id="arbiterTab">Arbiter <span id="disputeCount" class="count hidden"></span></button>
+      <button class="tab hidden" data-tab="admin" role="tab" aria-selected="false" id="adminTab">Admin</button>
+    </nav>
+
+    <!-- Panel: Buat Rekber (transaksi WRITE + IPFS) -->
+    <section class="panel active" id="panel-create" role="tabpanel">
+      <div class="grid-2">
+        <form id="createForm" class="card" novalidate>
+          <h2>Buat transaksi rekber baru</h2>
+          <p class="muted">Dana Anda dikunci di smart contract dan baru diteruskan ke penjual setelah barang Anda terima.</p>
+
+          <label class="field">
+            <span>Alamat dompet penjual</span>
+            <input id="sellerInput" name="seller" type="text" placeholder="0x…" autocomplete="off" spellcheck="false" required />
+          </label>
+          <label class="field">
+            <span>Nama barang / jasa</span>
+            <input id="titleInput" name="title" type="text" maxlength="100" placeholder="mis. Laptop ThinkPad T480 bekas" required />
+          </label>
+          <label class="field">
+            <span>Deskripsi &amp; kesepakatan</span>
+            <textarea id="descInput" name="description" rows="3" maxlength="1000" placeholder="Kondisi barang, kelengkapan, ekspedisi yang disepakati, dsb."></textarea>
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span>Nominal (ETH)</span>
+              <input id="amountInput" name="amount" type="number" min="0" step="0.0001" placeholder="0.05" required />
+            </label>
+            <label class="field">
+              <span>Batas waktu kirim</span>
+              <select id="windowInput" name="shipWindow">
+                <option value="1">1 hari</option>
+                <option value="2">2 hari</option>
+                <option value="3" selected>3 hari</option>
+                <option value="5">5 hari</option>
+                <option value="7">7 hari</option>
+                <option value="14">14 hari</option>
+              </select>
+            </label>
+          </div>
+          <label class="field">
+            <span>Foto / dokumen barang <em>(opsional, PDF/JPG/PNG maks. 5 MB)</em></span>
+            <input id="itemFileInput" name="itemFile" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" />
+          </label>
+          <p id="feePreview" class="hint"></p>
+          <ol id="createProgress" class="progress hidden"></ol>
+          <button id="createBtn" class="btn btn-primary btn-block" type="submit">Unggah ke IPFS &amp; Kunci Dana</button>
+        </form>
+
+        <aside class="card how">
+          <h3>Cara kerja</h3>
+          <ol class="steps">
+            <li><b>Pembeli mengunci dana.</b> ETH disetor ke smart contract, detail barang disimpan di IPFS.</li>
+            <li><b>Penjual mengirim barang</b> lalu mengunggah bukti kirim (foto resi/PDF) ke IPFS.</li>
+            <li><b>Pembeli mengonfirmasi</b> barang diterima → dana dialokasikan ke penjual (dikurangi biaya layanan).</li>
+            <li><b>Ada masalah?</b> Pembeli mengajukan sengketa beserta bukti selama masa pemeriksaan; arbiter memutuskan.</li>
+          </ol>
+          <div class="note">
+            <b>Perlindungan otomatis</b>
+            <ul>
+              <li>Penjual tidak mengirim sampai batas waktu → pembeli dapat membatalkan &amp; menarik dana kembali.</li>
+              <li>Pembeli diam setelah masa pemeriksaan → penjual dapat mengklaim dana.</li>
+              <li>Dana ditarik sendiri oleh pihak yang berhak (pull payment).</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Panel: Transaksi Saya (READ) -->
+    <section class="panel" id="panel-mine" role="tabpanel">
+      <div class="panel-head">
+        <h2>Transaksi saya</h2>
+        <div class="chips" role="group" aria-label="Filter peran">
+          <button class="chip active" data-filter="all">Semua</button>
+          <button class="chip" data-filter="buyer">Sebagai pembeli</button>
+          <button class="chip" data-filter="seller">Sebagai penjual</button>
+        </div>
+      </div>
+      <div id="myDeals" class="deal-list"><p class="empty">Hubungkan MetaMask untuk melihat transaksi Anda.</p></div>
+    </section>
+
+    <!-- Panel: Cek Transaksi (READ publik tanpa wallet) -->
+    <section class="panel" id="panel-lookup" role="tabpanel">
+      <form id="lookupForm" class="card lookup">
+        <h2>Cek status transaksi</h2>
+        <p class="muted">Siapa pun dapat memverifikasi status rekber langsung dari blockchain, tanpa perlu login.</p>
+        <div class="inline">
+          <input id="lookupInput" type="number" min="1" placeholder="Nomor transaksi, mis. 1" required />
+          <button class="btn btn-primary" type="submit">Cek</button>
+        </div>
+      </form>
+      <div id="lookupResult"></div>
+    </section>
+
+    <!-- Panel: Arbiter -->
+    <section class="panel" id="panel-arbiter" role="tabpanel">
+      <div class="panel-head"><h2>Sengketa menunggu keputusan</h2></div>
+      <div id="disputeList" class="deal-list"><p class="empty">Tidak ada sengketa.</p></div>
+    </section>
+
+    <!-- Panel: Admin (onlyOwner) -->
+    <section class="panel" id="panel-admin" role="tabpanel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Pengaturan platform</h2>
+          <p class="muted">Fungsi ini dilindungi modifier <code>onlyOwner</code>.</p>
+          <form id="feeForm" class="inline">
+            <input id="feeInput" type="number" min="0" max="500" step="1" placeholder="Fee (basis poin), mis. 100 = 1%" required />
+            <button class="btn" type="submit">Ubah fee</button>
+          </form>
+          <form id="arbiterForm" class="inline">
+            <input id="arbiterInput" type="text" placeholder="Alamat arbiter 0x…" spellcheck="false" required />
+            <button class="btn" type="submit">Tambah</button>
+            <button class="btn btn-ghost" type="button" id="removeArbiterBtn">Cabut</button>
+          </form>
+          <div class="inline">
+            <button class="btn" type="button" id="pauseBtn">Pause kontrak</button>
+            <span id="pauseState" class="muted"></span>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Biaya layanan terkumpul</h2>
+          <p class="big" id="feesAccrued">–</p>
+          <button class="btn btn-primary" type="button" id="withdrawFeesBtn">Tarik ke dompet owner</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card activity" aria-label="Riwayat aktivitas">
+      <div class="panel-head"><h3>Riwayat aktivitas sesi ini</h3></div>
+      <ul id="activityLog" class="activity-log"><li class="muted">Belum ada transaksi.</li></ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Kontrak: <a id="contractLink" href="#" target="_blank" rel="noopener">–</a></span>
+      <span>Solidity · Ethers.js v6 · MetaMask · IPFS (Pinata)</span>
+      <span>Deysalsa Velda Nabila · 6726600023 · Sistem Informasi UPS Tegal</span>
+    </div>
+  </footer>
+
+  <!-- Modal detail transaksi -->
+  <dialog id="dealDialog" class="dialog" aria-labelledby="dealDialogTitle">
+    <div class="dialog-body" id="dealDialogBody"></div>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

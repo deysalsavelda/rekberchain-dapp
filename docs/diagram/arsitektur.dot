@@ -1,0 +1,41 @@
+digraph G {
+  graph [rankdir=TB, fontname="Carlito", fontsize=13, nodesep=0.55, ranksep=0.55, bgcolor="white", pad=0.25, splines=spline, newrank=true, compound=true];
+  node [fontname="Carlito", fontsize=13, shape=box, style="rounded,filled", fillcolor="#ffffff", color="#9aa6b2", penwidth=1.3, margin="0.20,0.12", width=2.4];
+  edge [fontname="Carlito", fontsize=11.5, color="#5b6676", arrowsize=0.7, penwidth=1.2];
+
+  user [label="Pengguna\n(Pembeli · Penjual · Arbiter)", fillcolor="#f1f5f9"];
+
+  subgraph cluster_client { label="1  Lapisan Frontend & Integrasi Web3 (browser)"; labeljust=r; fontname="Carlito Bold"; fontsize=13; style="rounded,dashed"; color="#0f766e"; fontcolor="#0f766e";
+    ui [label="UI Web RekberChain\nHTML · CSS · JavaScript", fillcolor="#e6f4f2", color="#0f766e"];
+    ethersjs [label="Ethers.js v6\nBrowserProvider · Contract", fillcolor="#e6f4f2", color="#0f766e"];
+    mm [label="MetaMask (window.ethereum)\ntanda tangan & gas fee", fillcolor="#fdf1d8", color="#a15c07"];
+  }
+
+  subgraph cluster_storage { label="3  Lapisan Penyimpanan Terdesentralisasi"; labeljust=l; fontname="Carlito Bold"; fontsize=13; style="rounded,dashed"; color="#7c3aed"; fontcolor="#7c3aed";
+    api [label="Vercel Function /api/upload\n(PINATA_JWT disimpan di server)", fillcolor="#f4efff", color="#7c3aed"];
+    pinata [label="Pinata Files API v3", fillcolor="#f4efff", color="#7c3aed"];
+    ipfs [label="Jaringan IPFS\nberkas & metadata JSON (CID)", fillcolor="#f4efff", color="#7c3aed"];
+  }
+
+  subgraph cluster_chain { label="2  Lapisan Smart Contract (Ethereum Sepolia)"; labeljust=l; fontname="Carlito Bold"; fontsize=13; style="rounded,dashed"; color="#1d4ed8"; fontcolor="#1d4ed8";
+    sc [label="Smart Contract RekberEscrow\nSolidity 0.8.28 · OpenZeppelin 5\nstruct Deal · mapping · events", fillcolor="#e3ecfd", color="#1d4ed8"];
+    es [label="Sepolia Etherscan\nkode terverifikasi", fillcolor="#ffffff", color="#1d4ed8"];
+  }
+
+  {rank=same; ui; ethersjs; mm}
+  {rank=same; api; sc}
+  {rank=same; sc; es}
+
+  user -> ethersjs [style=invis];
+  user -> ui [label=" interaksi"];
+  ui -> ethersjs [label="panggil\nfungsi", dir=both];
+  ethersjs -> mm [label="minta\ntanda tangan", dir=both];
+  mm -> sc [label=" transaksi write\n bertanda tangan"];
+  ethersjs -> sc [label=" read via RPC /\n events", style=dashed, dir=both];
+  sc -> es [label="verifikasi", style=dashed, arrowhead=none, minlen=1];
+
+  ui -> api [lhead=cluster_storage, dir=both, label=" unggah berkas (POST /api/upload)\l ambil berkas via gateway (/ipfs/CID)\l"];
+  api -> pinata [label=" POST /v3/files"];
+  pinata -> ipfs [label=" pin"];
+  sc:s -> ipfs:e [label="  smart contract menyimpan CID\l  (metadataCid, shippingCid, disputeCid)\l", style=dotted, arrowhead=none, constraint=false, color="#7c3aed", fontcolor="#7c3aed"];
+}

@@ -1,0 +1,25 @@
+sequenceDiagram
+    autonumber
+    actor P as Pembeli
+    participant UI as UI Web (JS)
+    participant API as /api/upload
+    participant IPFS as Pinata / IPFS
+    participant MM as MetaMask
+    participant SC as RekberEscrow (Sepolia)
+    P->>UI: Isi formulir & pilih foto barang
+    UI->>API: POST foto (multipart)
+    API->>IPFS: POST /v3/files (JWT di server)
+    IPFS-->>API: CID foto
+    API-->>UI: { cid }
+    UI->>API: POST metadata.json (berisi CID foto)
+    API->>IPFS: pin metadata
+    IPFS-->>UI: metadataCid
+    UI->>MM: createDeal(seller, title, metadataCid, shipWindow) + value
+    MM->>P: Pop-up konfirmasi (nominal + gas fee)
+    P->>MM: Konfirmasi
+    MM->>SC: Transaksi bertanda tangan
+    Note over SC: Checks (custom error)<br/>→ Effects (simpan struct)
+    SC-->>UI: Receipt + event DealCreated(id)
+    UI->>SC: getDeal(id) (read)
+    UI->>IPFS: GET metadata via gateway (retrieve)
+    UI-->>P: Detail transaksi ditampilkan
